@@ -17,7 +17,6 @@
   // ═══════════════════════════════════════════════
   let currentPage = 'landing';
   let isAnimating = false;
-  let activeFilter = 'all';
   let activeLenis = null;
   let phoneScrollTrigger = null;
   let currentStepIndex = 0;
@@ -344,8 +343,14 @@
       }
 
       case 'karya': {
-        renderPortfolio();
-        // Hanya setup phone pin, tanpa animasi entry lain
+        initKaryaCarousel();
+        const tl = gsap.timeline();
+        tl.fromTo('.karya-phone-col',
+            { opacity: 0, x: -40 },
+            { opacity: 1, x: 0, duration: 0.65, ease: 'power3.out' })
+          .fromTo('.karya-info-col',
+            { opacity: 0, x: 40 },
+            { opacity: 1, x: 0, duration: 0.65, ease: 'power3.out' }, '-=0.5');
         break;
       }
 
@@ -537,94 +542,150 @@
   const getProjects = () =>
     Array.isArray(window.PORTFOLIO_PROJECTS) ? window.PORTFOLIO_PROJECTS : [];
 
-  const updateCounts = (projects) => {
-    const counts = {
-      all: projects.length,
-      'desain-grafis': projects.filter((p) => p.category === 'desain-grafis').length,
-      'ui-ux':         projects.filter((p) => p.category === 'ui-ux').length,
-      'web-dev':       projects.filter((p) => p.category === 'web-dev').length,
-    };
-    document.querySelectorAll('[data-count]').forEach((el) => {
-      el.textContent = String(counts[el.dataset.count] ?? 0);
-    });
-  };
+  // ═══════════════════════════════════════════════
+  // KARYA CAROUSEL (Pinned Phone + side-slide)
+  // ═══════════════════════════════════════════════
+  let karyaIndex = 0;
+  let karyaAnimating = false;
 
-  const renderPortfolio = () => {
-    const grid  = $('portfolioGrid');
-    const empty = $('portfolioEmpty');
-    if (!grid || !empty) return;
-
+  const initKaryaCarousel = () => {
     const projects = getProjects();
-    updateCounts(projects);
+    if (!projects.length) return;
 
-    const filtered = activeFilter === 'all'
-      ? projects
-      : projects.filter((p) => p.category === activeFilter);
+    const track    = $('karyaTrack');
+    const dotsWrap = $('karyaDots');
+    const iframe   = $('phoneIframe');
+    const prevBtn  = $('karyaPrev');
+    const nextBtn  = $('karyaNext');
+    if (!track || !dotsWrap || !iframe) return;
 
-    empty.hidden = filtered.length > 0;
-    if (!filtered.length) { grid.innerHTML = ''; return; }
+    karyaIndex = 0;
 
-    grid.innerHTML = filtered.map((proj) => {
+    // Build slides
+    track.innerHTML = projects.map((proj, i) => {
       const catLabel = CATEGORY_LABELS[proj.category] || proj.category;
-      const mediaHtml = proj.image
-        ? `<img src="${proj.image}" alt="${escapeHtml(proj.title)}" class="project-thumb" data-id="${escapeHtml(proj.id)}" />`
-        : `<div class="project-thumb-placeholder" data-id="${escapeHtml(proj.id)}">${escapeHtml(catLabel.toUpperCase())}</div>`;
-      const extLink = proj.link
-        ? `<a href="${escapeHtml(proj.link)}" target="_blank" rel="noopener noreferrer" class="project-ext">Kunjungi Situs</a>`
-        : '';
+      const num = String(i + 1).padStart(2, '0');
+      const total = String(projects.length).padStart(2, '0');
+      const stackHtml = proj.stack
+        ? `<p class="karya-slide-stack">${escapeHtml(proj.stack)}</p>` : '';
+      const linkHtml = proj.link
+        ? `<a href="${escapeHtml(proj.link)}" target="_blank" rel="noopener noreferrer" class="karya-slide-link">
+             Kunjungi Situs
+             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+           </a>` : '';
       return `
-        <article class="project-card" data-id="${escapeHtml(proj.id)}">
-          <div class="project-media">
-            ${mediaHtml}
-            <span class="project-category-tag">${escapeHtml(catLabel)}</span>
-          </div>
-          <div class="project-body">
-            <div class="project-meta">
-              <span class="mono-label">${escapeHtml(proj.year || '2026')}</span>
-              <span class="mono-label">${escapeHtml(proj.tag || catLabel)}</span>
-            </div>
-            <h3 class="project-title">${escapeHtml(proj.title)}</h3>
-            <dl class="project-details">
-              <div><dt>Peran</dt><dd>${escapeHtml(proj.role)}</dd></div>
-              <div><dt>Hasil</dt><dd>${escapeHtml(proj.result)}</dd></div>
-            </dl>
-            <div class="project-footer">
-              <button type="button" class="project-link btn-detail" data-id="${escapeHtml(proj.id)}">
-                Detail Proyek
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
-              </button>
-              ${extLink}
-            </div>
-          </div>
-        </article>`;
+        <div class="karya-slide" data-index="${i}" aria-hidden="${i !== 0}">
+          <span class="karya-slide-index">${num} / ${total}</span>
+          <span class="karya-slide-tag">${escapeHtml(catLabel)} · ${escapeHtml(proj.year || '2026')}</span>
+          <h3 class="karya-slide-title">${escapeHtml(proj.title)}</h3>
+          <p class="karya-slide-role">${escapeHtml(proj.role)}</p>
+          <p class="karya-slide-desc">${escapeHtml(proj.result)}</p>
+          ${stackHtml}
+          ${linkHtml}
+        </div>`;
     }).join('');
+
+    // Build dots
+    dotsWrap.innerHTML = projects.map((_, i) =>
+      `<button class="karya-dot${i === 0 ? ' is-active' : ''}" data-idx="${i}" aria-label="Proyek ${i + 1}"></button>`
+    ).join('');
+
+    // Set iframe src to first project
+    iframe.src = projects[0].link || '';
+
+    // Set track width
+    track.style.width = `${projects.length * 100}%`;
+    track.querySelectorAll('.karya-slide').forEach(s => {
+      s.style.width = `${100 / projects.length}%`;
+    });
+
+    // Update arrows
+    if (prevBtn) prevBtn.disabled = true;
+    if (nextBtn) nextBtn.disabled = projects.length <= 1;
+
+    // Dot click
+    dotsWrap.querySelectorAll('.karya-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        const idx = parseInt(dot.dataset.idx, 10);
+        goToSlide(idx, idx > karyaIndex ? 1 : -1);
+      });
+    });
+
+    prevBtn?.addEventListener('click', () => goToSlide(karyaIndex - 1, -1));
+    nextBtn?.addEventListener('click', () => goToSlide(karyaIndex + 1, 1));
+
+    // Swipe / drag
+    let touchStartX = 0;
+    const infoCol = document.querySelector('.karya-info-col');
+    infoCol?.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+    infoCol?.addEventListener('touchend', e => {
+      const diff = touchStartX - e.changedTouches[0].clientX;
+      if (Math.abs(diff) > 50) goToSlide(karyaIndex + (diff > 0 ? 1 : -1), diff > 0 ? 1 : -1);
+    }, { passive: true });
   };
 
-  // Filter buttons
-  document.querySelectorAll('.filter-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeFilter = btn.dataset.filter;
-      document.querySelectorAll('.filter-btn').forEach((b) => {
-        b.classList.toggle('is-active', b === btn);
-        b.setAttribute('aria-selected', String(b === btn));
-      });
-      renderPortfolio();
-      setTimeout(animateCards, 50);
-    });
-  });
+  const goToSlide = (idx, dir) => {
+    const projects = getProjects();
+    if (karyaAnimating || idx < 0 || idx >= projects.length || idx === karyaIndex) return;
+    karyaAnimating = true;
 
-  // Animate portfolio cards with 3D entrance
-  const animateCards = () => {
-    const cards = document.querySelectorAll('#portfolioGrid .project-card');
-    if (!cards.length) return;
-    gsap.fromTo(cards,
-      { opacity: 0, y: 40, rotateX: 8, scale: 0.97 },
-      {
-        opacity: 1, y: 0, rotateX: 0, scale: 1,
-        duration: 0.6, ease: 'power3.out', stagger: 0.1,
-        clearProps: 'rotateX',
-      }
-    );
+    const track    = $('karyaTrack');
+    const iframe   = $('phoneIframe');
+    const prevBtn  = $('karyaPrev');
+    const nextBtn  = $('karyaNext');
+    const slides   = track?.querySelectorAll('.karya-slide');
+    const dots     = document.querySelectorAll('.karya-dot');
+    const proj     = projects[idx];
+
+    // Animate slide out
+    const currentSlide = slides?.[karyaIndex];
+    const nextSlide    = slides?.[idx];
+
+    if (currentSlide && nextSlide) {
+      // Position next slide off-screen
+      gsap.set(nextSlide, { x: dir * 60, opacity: 0 });
+
+      gsap.to(currentSlide, {
+        x: dir * -60, opacity: 0,
+        duration: 0.35, ease: 'power2.in',
+        onComplete: () => {
+          // Swap: hide current, show next
+          gsap.set(currentSlide, { display: 'none' });
+          gsap.set(nextSlide, { display: 'flex' });
+          gsap.to(nextSlide, {
+            x: 0, opacity: 1,
+            duration: 0.45, ease: 'power3.out',
+            onComplete: () => { karyaAnimating = false; }
+          });
+        }
+      });
+    } else {
+      karyaAnimating = false;
+    }
+
+    // Switch iframe with fade
+    if (iframe && proj.link) {
+      const phone = iframe.closest('.phone-frame');
+      gsap.to(iframe, {
+        opacity: 0, duration: 0.25, ease: 'power2.in',
+        onComplete: () => {
+          iframe.src = proj.link;
+          gsap.to(iframe, { opacity: 1, duration: 0.4, ease: 'power2.out', delay: 0.6 });
+        }
+      });
+    }
+
+    // Update dots
+    dots.forEach((d, i) => d.classList.toggle('is-active', i === idx));
+
+    // Update arrows
+    if (prevBtn) prevBtn.disabled = idx === 0;
+    if (nextBtn) nextBtn.disabled = idx === projects.length - 1;
+
+    // Update aria-hidden
+    slides?.forEach((s, i) => s.setAttribute('aria-hidden', String(i !== idx)));
+
+    karyaIndex = idx;
   };
 
   // ═══════════════════════════════════════════════
@@ -642,25 +703,7 @@
     });
   };
 
-  $('portfolioGrid')?.addEventListener('click', (e) => {
-    // Handle "Detail Proyek" button
-    const btn = e.target.closest('.btn-detail');
-    if (btn) {
-      const proj = getProjects().find((p) => p.id === btn.dataset.id);
-      if (!proj) return;
-      openProjectModal(proj);
-      return;
-    }
-
-    // Handle thumbnail click → bottom sheet
-    const thumb = e.target.closest('.project-thumb, .project-thumb-placeholder');
-    if (thumb) {
-      const id = thumb.dataset.id;
-      const proj = getProjects().find((p) => p.id === id);
-      if (!proj) return;
-      openBottomSheet(proj);
-    }
-  });
+  // portfolioGrid tidak ada lagi — listener dihapus
 
   const openProjectModal = (proj) => {
     const modal = $('projectModal');
