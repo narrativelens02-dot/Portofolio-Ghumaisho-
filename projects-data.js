@@ -20,7 +20,7 @@ window.PORTFOLIO_PROJECTS = [
     result:
       'Platform SaaS manajemen proyek & KPI mingguan untuk tim multi-role (Admin, Manager, HRD, Member) dengan fitur task tracking, checklist review, dan kalkulasi KPI otomatis.',
     link: 'https://pt-kreatif-indonesia.vercel.app/',
-    image: '',
+    image: 'assets/pt-kreatif.svg',
   },
   {
     id: 'proj_flychat',
