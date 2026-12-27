@@ -92,39 +92,32 @@
   // PHONE PIN SCROLL TRIGGER
   // ═══════════════════════════════════════════════
   const setupPhonePinScrollTrigger = (scrollEl) => {
-    const section = $('phonePinSection');
-    const steps = document.querySelectorAll('.phone-step');
+    const steps    = document.querySelectorAll('.phone-step');
     const stepDots = document.querySelectorAll('.step-dot');
-    if (!section || !steps.length) return;
+    if (!steps.length) return;
 
-    // Set first step active
-    steps.forEach((s, i) => s.classList.toggle('is-active', i === 0));
-    stepDots.forEach((d, i) => d.classList.toggle('step-dot-active', i === 0));
-    currentStepIndex = 0;
+    // Set step aktif berdasarkan scroll position di dalam scrollEl
+    const updateStep = () => {
+      const right = document.getElementById('phonePinRight');
+      if (!right) return;
 
-    const totalSteps = steps.length;
+      const rightRect = right.getBoundingClientRect();
+      const stepEls   = Array.from(steps);
+      let activeIdx   = 0;
 
-    phoneScrollTrigger = ScrollTrigger.create({
-      trigger: section,
-      scroller: scrollEl,
-      start: 'top top+=68',
-      end: `+=${totalSteps * 300}`,
-      scrub: false,
-      pin: '#phonePinSection .phone-pin-left',
-      pinSpacing: false,
-      onUpdate: (self) => {
-        const progress = self.progress;
-        const idx = Math.min(
-          Math.floor(progress * totalSteps),
-          totalSteps - 1
-        );
-        if (idx !== currentStepIndex) {
-          currentStepIndex = idx;
-          steps.forEach((s, i) => s.classList.toggle('is-active', i === idx));
-          stepDots.forEach((d, i) => d.classList.toggle('step-dot-active', i === idx));
-        }
-      },
-    });
+      stepEls.forEach((step, i) => {
+        const r = step.getBoundingClientRect();
+        // Step dianggap aktif kalau atas-nya sudah lewat tengah layar
+        if (r.top < window.innerHeight * 0.55) activeIdx = i;
+      });
+
+      stepEls.forEach((s, i) => s.classList.toggle('is-active', i === activeIdx));
+      stepDots.forEach((d, i) => d.classList.toggle('step-dot-active', i === activeIdx));
+    };
+
+    // Listen on scroll element
+    scrollEl.addEventListener('scroll', updateStep, { passive: true });
+    updateStep();
   };
 
   // ═══════════════════════════════════════════════
