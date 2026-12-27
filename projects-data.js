@@ -11,6 +11,18 @@
  */
 window.PORTFOLIO_PROJECTS = [
   {
+    id: 'proj_pt_kreatif',
+    title: 'PT Kreatif Indonesia — Project Management Platform',
+    category: 'web-dev',
+    year: '2026',
+    tag: 'WEB APP · STUDI KASUS',
+    role: 'UI/UX Designer & Web Developer',
+    result:
+      'Platform SaaS manajemen proyek & KPI mingguan untuk tim multi-role (Admin, Manager, HRD, Member) dengan fitur task tracking, checklist review, dan kalkulasi KPI otomatis.',
+    link: 'https://pt-kreatif-indonesia.vercel.app/',
+    image: '',
+  },
+  {
     id: 'proj_flychat',
     title: 'FLYchat — Real-Time Web Messenger',
     category: 'web-dev',
