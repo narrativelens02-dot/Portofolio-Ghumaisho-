@@ -547,7 +547,6 @@ input, select, textarea { font-family: inherit; color: inherit; }
 #page-identitas {
   flex-direction: row;
   overflow: hidden;
-  /* pastikan mengisi penuh, tidak ada celah */
   inset: 0;
 }
 
@@ -558,7 +557,6 @@ input, select, textarea { font-family: inherit; color: inherit; }
   align-items: center;
   overflow-y: auto;
   padding: 5rem 3rem 3rem 4rem;
-  /* tidak ada margin kiri tersisa */
   min-width: 0;
 }
 .split-left-inner {
@@ -568,13 +566,14 @@ input, select, textarea { font-family: inherit; color: inherit; }
 
 .split-right {
   flex: 0.85;
-  background: var(--midnight);
+  background: var(--butter);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 5rem 2.5rem 3rem;
+  padding: 5rem 3rem 3rem;
   overflow-y: auto;
   min-width: 0;
+  border-left: 1px solid var(--border-light);
 }
 
 .hero-badge {
@@ -628,12 +627,14 @@ input, select, textarea { font-family: inherit; color: inherit; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 0.85rem; }
 
 .panel-card {
-  background: rgba(255,242,186,0.07);
-  border: 1px solid var(--border-dark);
+  background: var(--midnight);
+  border: 1px solid rgba(15,60,101,0.15);
   border-radius: var(--radius-lg);
   padding: 1.5rem;
-  width: 100%; max-width: 320px;
-  box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+  width: 100%; max-width: 300px;
+  box-shadow:
+    0 20px 60px rgba(15,60,101,0.18),
+    0 4px 16px rgba(15,60,101,0.1);
 }
 .panel-header {
   display: flex; align-items: center; justify-content: space-between;
@@ -641,7 +642,7 @@ input, select, textarea { font-family: inherit; color: inherit; }
 }
 .panel-card .mono-label { color: var(--muted-on-dark); }
 .panel-card .gold-tag {
-  color: var(--butter); background: rgba(255,242,186,0.1);
+  color: var(--butter); background: rgba(255,242,186,0.12);
   border-color: var(--border-dark);
 }
 .panel-photo-wrap {
@@ -1326,8 +1327,8 @@ a.contact-value:hover { color: var(--butter-dim); }
 
 @media (max-width: 767px) {
   #page-identitas { flex-direction: column; overflow-y: auto; }
-  .split-left  { flex: none; min-height: 60vh; padding: 5rem 1.5rem 2rem; }
-  .split-right { flex: none; padding: 2rem 1.5rem 3rem; }
+  .split-left  { flex: none; min-height: auto; padding: 5rem 1.5rem 2rem; border-left: none; }
+  .split-right { flex: none; padding: 2rem 1.5rem 3rem; border-top: 1px solid var(--border-light); }
   .panel-card  { max-width: 100%; }
 
   /* Karya — stack vertically on mobile */
