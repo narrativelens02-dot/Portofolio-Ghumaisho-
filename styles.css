@@ -783,30 +783,32 @@ input, select, textarea { font-family: inherit; color: inherit; }
   background: var(--butter);
 }
 
-/* Track — overflow hidden, slides side by side */
+/* Track wrapper — clips slides */
 .karya-track-wrap {
   flex: 1;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
   position: relative;
+  overflow: hidden;
+  min-height: 0;
 }
 
+/* Track — absolute container, same size as wrapper */
 .karya-track {
-  display: flex;
-  width: 100%;
-  /* each slide is 100% wide, track width = n*100% set by JS */
+  position: absolute;
+  inset: 0;
 }
 
-/* Individual slide */
+/* Individual slide — absolute, full size, hidden by default */
 .karya-slide {
-  flex-shrink: 0;
-  width: 100%;
-  display: flex;
+  position: absolute;
+  inset: 0;
+  display: none;
   flex-direction: column;
   gap: 1.1rem;
   padding-right: 1rem;
+  overflow-y: auto;
+  padding-block: 0.5rem;
 }
+/* JS sets display:flex on active slide */
 
 .karya-slide-index {
   font-family: var(--font-mono);

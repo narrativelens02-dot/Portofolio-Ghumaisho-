@@ -561,10 +561,10 @@
 
     karyaIndex = 0;
 
-    // Build slides
+    // Build slides — semua absolute, hanya index 0 yang display:flex
     track.innerHTML = projects.map((proj, i) => {
       const catLabel = CATEGORY_LABELS[proj.category] || proj.category;
-      const num = String(i + 1).padStart(2, '0');
+      const num   = String(i + 1).padStart(2, '0');
       const total = String(projects.length).padStart(2, '0');
       const stackHtml = proj.stack
         ? `<p class="karya-slide-stack">${escapeHtml(proj.stack)}</p>` : '';
@@ -574,7 +574,7 @@
              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
            </a>` : '';
       return `
-        <div class="karya-slide" data-index="${i}" aria-hidden="${i !== 0}">
+        <div class="karya-slide" data-index="${i}" style="display:${i === 0 ? 'flex' : 'none'};">
           <span class="karya-slide-index">${num} / ${total}</span>
           <span class="karya-slide-tag">${escapeHtml(catLabel)} · ${escapeHtml(proj.year || '2026')}</span>
           <h3 class="karya-slide-title">${escapeHtml(proj.title)}</h3>
@@ -593,12 +593,6 @@
     // Set iframe src to first project
     iframe.src = projects[0].link || '';
 
-    // Set track width
-    track.style.width = `${projects.length * 100}%`;
-    track.querySelectorAll('.karya-slide').forEach(s => {
-      s.style.width = `${100 / projects.length}%`;
-    });
-
     // Update arrows
     if (prevBtn) prevBtn.disabled = true;
     if (nextBtn) nextBtn.disabled = projects.length <= 1;
@@ -614,7 +608,7 @@
     prevBtn?.addEventListener('click', () => goToSlide(karyaIndex - 1, -1));
     nextBtn?.addEventListener('click', () => goToSlide(karyaIndex + 1, 1));
 
-    // Swipe / drag
+    // Swipe
     let touchStartX = 0;
     const infoCol = document.querySelector('.karya-info-col');
     infoCol?.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
@@ -637,24 +631,26 @@
     const dots     = document.querySelectorAll('.karya-dot');
     const proj     = projects[idx];
 
-    // Animate slide out
     const currentSlide = slides?.[karyaIndex];
     const nextSlide    = slides?.[idx];
 
     if (currentSlide && nextSlide) {
-      // Position next slide off-screen
-      gsap.set(nextSlide, { x: dir * 60, opacity: 0 });
+      const xIn  =  dir * 80;
+      const xOut = -dir * 80;
 
+      // Prep incoming slide off-screen, invisible
+      gsap.set(nextSlide, { display: 'flex', x: xIn, opacity: 0 });
+
+      // Animate current slide out
       gsap.to(currentSlide, {
-        x: dir * -60, opacity: 0,
-        duration: 0.35, ease: 'power2.in',
+        x: xOut, opacity: 0,
+        duration: 0.3, ease: 'power2.in',
         onComplete: () => {
-          // Swap: hide current, show next
-          gsap.set(currentSlide, { display: 'none' });
-          gsap.set(nextSlide, { display: 'flex' });
+          gsap.set(currentSlide, { display: 'none', x: 0 });
+          // Animate next slide in
           gsap.to(nextSlide, {
             x: 0, opacity: 1,
-            duration: 0.45, ease: 'power3.out',
+            duration: 0.4, ease: 'power3.out',
             onComplete: () => { karyaAnimating = false; }
           });
         }
@@ -665,25 +661,19 @@
 
     // Switch iframe with fade
     if (iframe && proj.link) {
-      const phone = iframe.closest('.phone-frame');
       gsap.to(iframe, {
         opacity: 0, duration: 0.25, ease: 'power2.in',
         onComplete: () => {
           iframe.src = proj.link;
-          gsap.to(iframe, { opacity: 1, duration: 0.4, ease: 'power2.out', delay: 0.6 });
+          gsap.to(iframe, { opacity: 1, duration: 0.4, ease: 'power2.out', delay: 0.5 });
         }
       });
     }
 
-    // Update dots
+    // Update dots + arrows
     dots.forEach((d, i) => d.classList.toggle('is-active', i === idx));
-
-    // Update arrows
     if (prevBtn) prevBtn.disabled = idx === 0;
     if (nextBtn) nextBtn.disabled = idx === projects.length - 1;
-
-    // Update aria-hidden
-    slides?.forEach((s, i) => s.setAttribute('aria-hidden', String(i !== idx)));
 
     karyaIndex = idx;
   };
