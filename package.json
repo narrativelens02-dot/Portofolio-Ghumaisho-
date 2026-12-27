@@ -1,0 +1,10 @@
+{
+  "name": "ghuamisho-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Portofolio digital pribadi Ghuamisho — Desainer Grafis, UI/UX Designer & Web Developer",
+  "scripts": {
+    "preview": "npx vercel",
+    "deploy": "npx vercel --prod"
+  }
+}

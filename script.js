@@ -1,20 +1,6 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'ghuamisho_projects_v2';
-  const DEFAULT_PROJECTS = [
-    {
-      id: 'proj_flychat',
-      title: 'FLYchat — Real-Time Web Messenger',
-      category: 'web-dev',
-      year: '2026',
-      tag: 'WEB APP',
-      role: 'UI/UX Designer & Web Developer',
-      result: 'Aplikasi pesan real-time responsif dengan fitur chat 1-on-1, grup, riwayat panggilan, berbagi lokasi, kontak, dan mode gelap/terang.',
-      link: 'https://flychatweb1.vercel.app/',
-      image: 'assets/flychat.svg',
-    },
-  ];
   const CATEGORY_LABELS = {
     'desain-grafis': 'Desain Grafis',
     'ui-ux': 'UI/UX Design',
@@ -40,28 +26,14 @@
     });
   }
 
-  // 2. Flexible Portfolio State & Rendering
+  // 2. Portfolio State & Rendering (from projects-data.js)
   const portfolioGrid = document.getElementById('portfolioGrid');
   const portfolioEmpty = document.getElementById('portfolioEmpty');
   const filterButtons = document.querySelectorAll('.filter-btn');
   let activeFilter = 'all';
 
-  const loadProjects = () => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw === null) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_PROJECTS));
-        return [...DEFAULT_PROJECTS];
-      }
-      return JSON.parse(raw);
-    } catch {
-      return [...DEFAULT_PROJECTS];
-    }
-  };
-
-  const saveProjects = (projects) => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
-  };
+  const getProjects = () =>
+    Array.isArray(window.PORTFOLIO_PROJECTS) ? window.PORTFOLIO_PROJECTS : [];
 
   const escapeHtml = (str) =>
     String(str)
@@ -88,7 +60,7 @@
   const renderPortfolio = () => {
     if (!portfolioGrid || !portfolioEmpty) return;
 
-    const projects = loadProjects();
+    const projects = getProjects();
     updateCounts(projects);
 
     const filtered =
@@ -111,7 +83,7 @@
           : `<div class="project-thumb-placeholder">${escapeHtml(catLabel.toUpperCase())}</div>`;
 
         const extLinkHtml = proj.link
-          ? `<a href="${escapeHtml(proj.link)}" target="_blank" rel="noopener noreferrer" class="project-ext">Tautan</a>`
+          ? `<a href="${escapeHtml(proj.link)}" target="_blank" rel="noopener noreferrer" class="project-ext">Kunjungi Situs</a>`
           : '';
 
         return `
@@ -141,10 +113,7 @@
                   Detail Proyek
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </button>
-                <div style="display:flex;gap:0.85rem;align-items:center;">
-                  ${extLinkHtml}
-                  <button type="button" class="project-delete" data-delete-id="${escapeHtml(proj.id)}" aria-label="Hapus proyek ${escapeHtml(proj.title)}">Hapus</button>
-                </div>
+                ${extLinkHtml}
               </div>
             </div>
           </article>
@@ -186,45 +155,61 @@
 
   portfolioGrid?.addEventListener('click', (event) => {
     const detailBtn = event.target.closest('.btn-detail');
-    if (detailBtn) {
-      const projects = loadProjects();
-      const proj = projects.find((p) => p.id === detailBtn.dataset.id);
-      if (!proj || !projectModal) return;
+    if (!detailBtn) return;
 
-      modalCategory.textContent = CATEGORY_LABELS[proj.category] || proj.category;
-      modalTitle.textContent = proj.title;
-      modalSummary.textContent = `${proj.role} — ${proj.result}`;
-      modalRole.textContent = proj.role;
-      modalResult.textContent = proj.result;
+    const proj = getProjects().find((p) => p.id === detailBtn.dataset.id);
+    if (!proj || !projectModal) return;
 
-      if (proj.image && modalPreview && modalPreviewImg) {
-        modalPreviewImg.src = proj.image;
-        modalPreviewImg.alt = proj.title;
-        modalPreview.hidden = false;
-      } else if (modalPreview) {
-        modalPreview.hidden = true;
-      }
+    modalCategory.textContent = CATEGORY_LABELS[proj.category] || proj.category;
+    modalTitle.textContent = proj.title;
+    modalSummary.textContent = `${proj.role} — ${proj.result}`;
+    modalRole.textContent = proj.role;
+    modalResult.textContent = proj.result;
 
-      if (proj.link) {
-        modalExternalLink.href = proj.link;
-        modalExternalLink.hidden = false;
+    // Features list
+    const modalFeatures = document.getElementById('modalFeatures');
+    const modalFeaturesWrap = document.getElementById('modalFeaturesWrap');
+    if (modalFeatures && modalFeaturesWrap) {
+      if (proj.features && proj.features.length > 0) {
+        modalFeatures.innerHTML = proj.features
+          .map((f) => `<li>${escapeHtml(f)}</li>`)
+          .join('');
+        modalFeaturesWrap.hidden = false;
       } else {
-        modalExternalLink.hidden = true;
+        modalFeaturesWrap.hidden = true;
       }
-
-      projectModal.hidden = false;
-      document.body.style.overflow = 'hidden';
-      modalClose?.focus();
-      return;
     }
 
-    const deleteBtn = event.target.closest('[data-delete-id]');
-    if (deleteBtn) {
-      const targetId = deleteBtn.dataset.deleteId;
-      const updated = loadProjects().filter((p) => p.id !== targetId);
-      saveProjects(updated);
-      renderPortfolio();
+    // Stack
+    const modalStack = document.getElementById('modalStack');
+    const modalStackWrap = document.getElementById('modalStackWrap');
+    if (modalStack && modalStackWrap) {
+      if (proj.stack) {
+        modalStack.textContent = proj.stack;
+        modalStackWrap.hidden = false;
+      } else {
+        modalStackWrap.hidden = true;
+      }
     }
+
+    if (proj.image && modalPreview && modalPreviewImg) {
+      modalPreviewImg.src = proj.image;
+      modalPreviewImg.alt = proj.title;
+      modalPreview.hidden = false;
+    } else if (modalPreview) {
+      modalPreview.hidden = true;
+    }
+
+    if (proj.link) {
+      modalExternalLink.href = proj.link;
+      modalExternalLink.hidden = false;
+    } else {
+      modalExternalLink.hidden = true;
+    }
+
+    projectModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    modalClose?.focus();
   });
 
   modalClose?.addEventListener('click', closeProjectModal);
@@ -234,12 +219,12 @@
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      if (projectModal && !projectModal.hidden) closeProjectModal();
+    if (event.key === 'Escape' && projectModal && !projectModal.hidden) {
+      closeProjectModal();
     }
   });
 
-  // 5. Contact Form Handling
+  // 4. Contact Form Handling
   const contactForm = document.getElementById('contactForm');
   const formStatus = document.getElementById('formStatus');
 

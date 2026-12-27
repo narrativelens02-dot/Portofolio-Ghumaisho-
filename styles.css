@@ -1155,6 +1155,27 @@ a.contact-value:hover {
   gap: 0.75rem;
 }
 
+.modal-features-list {
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+}
+
+.modal-features-list li {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  padding-left: 1rem;
+  position: relative;
+}
+
+.modal-features-list li::before {
+  content: '—';
+  position: absolute;
+  left: 0;
+  color: var(--gold);
+}
+
 /* Responsive Breakpoints */
 @media (min-width: 768px) {
   .nav-desktop {
