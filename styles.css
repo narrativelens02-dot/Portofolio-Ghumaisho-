@@ -1137,14 +1137,31 @@ a.contact-value:hover { color: var(--butter-dim); }
 .bottom-sheet-close:hover { border-color: var(--midnight); color: var(--midnight); }
 
 .bottom-sheet-preview {
-  margin-bottom: 1.25rem;
-  border-radius: var(--radius-md); overflow: hidden;
-  border: 1px solid var(--border-light);
+  margin: -1.5rem -2rem 1.25rem;  /* bleed ke tepi sheet */
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border-light);
 }
 .bottom-sheet-preview img {
-  width: 100%; max-height: 220px; object-fit: cover; display: block;
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  display: block;
 }
 .bottom-sheet-preview[hidden] { display: none; }
+
+/* Filter bar di dalam bottom sheet */
+.bs-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border-light);
+  margin-bottom: 1.25rem;
+}
+
+/* bsContent hanya tampil saat ada proyek dipilih */
+#bsContent[hidden] { display: none; }
 
 .bottom-sheet-content { display: flex; flex-direction: column; gap: 0.85rem; }
 

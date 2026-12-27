@@ -210,23 +210,6 @@
           </div>
           <!-- /PINNED PHONE MOCKUP -->
 
-          <div class="gallery-toolbar" id="karyaToolbar">
-            <div class="filter-bar" role="tablist">
-              <button type="button" class="filter-btn is-active" data-filter="all" role="tab" aria-selected="true">
-                Semua <span class="filter-count" data-count="all">0</span>
-              </button>
-              <button type="button" class="filter-btn" data-filter="desain-grafis" role="tab" aria-selected="false">
-                Desain Grafis <span class="filter-count" data-count="desain-grafis">0</span>
-              </button>
-              <button type="button" class="filter-btn" data-filter="ui-ux" role="tab" aria-selected="false">
-                UI/UX Design <span class="filter-count" data-count="ui-ux">0</span>
-              </button>
-              <button type="button" class="filter-btn" data-filter="web-dev" role="tab" aria-selected="false">
-                Web Development <span class="filter-count" data-count="web-dev">0</span>
-              </button>
-            </div>
-          </div>
-
           <div class="portfolio-empty" id="portfolioEmpty" hidden>
             <h3 class="empty-title">Belum Ada Proyek di Kategori Ini</h3>
             <p class="empty-desc">Tambahkan proyek di <code>projects-data.js</code> lalu deploy ulang.</p>
@@ -477,10 +460,29 @@
   <div class="bottom-sheet" id="bottomSheet" hidden role="dialog" aria-modal="true" aria-label="Detail Proyek">
     <div class="bottom-sheet-handle" aria-hidden="true"></div>
     <button type="button" class="bottom-sheet-close" id="bottomSheetClose" aria-label="Tutup">&times;</button>
+
+    <!-- Preview gambar besar -->
     <div class="bottom-sheet-preview" id="bsPreview" hidden>
       <img src="" alt="" id="bsPreviewImg" />
     </div>
-    <div class="bottom-sheet-content">
+
+    <!-- Filter karya -->
+    <div class="bs-filter-bar" role="tablist" aria-label="Filter kategori">
+      <button type="button" class="filter-btn is-active" data-filter="all" role="tab" aria-selected="true">
+        Semua <span class="filter-count" data-count="all">0</span>
+      </button>
+      <button type="button" class="filter-btn" data-filter="desain-grafis" role="tab" aria-selected="false">
+        Desain Grafis <span class="filter-count" data-count="desain-grafis">0</span>
+      </button>
+      <button type="button" class="filter-btn" data-filter="ui-ux" role="tab" aria-selected="false">
+        UI/UX Design <span class="filter-count" data-count="ui-ux">0</span>
+      </button>
+      <button type="button" class="filter-btn" data-filter="web-dev" role="tab" aria-selected="false">
+        Web Development <span class="filter-count" data-count="web-dev">0</span>
+      </button>
+    </div>
+
+    <div class="bottom-sheet-content" id="bsContent">
       <span class="gold-tag" id="bsCategory"></span>
       <h3 class="bottom-sheet-title" id="bsTitle"></h3>
       <div class="bottom-sheet-meta">

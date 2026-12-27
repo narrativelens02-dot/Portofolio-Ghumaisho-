@@ -352,17 +352,7 @@
 
       case 'karya': {
         renderPortfolio();
-        const tl = gsap.timeline();
-        tl.fromTo('#karyaHeader',
-            { opacity: 0, y: 28 },
-            { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' })
-          .fromTo('#phonePinSection',
-            { opacity: 0, y: 32 },
-            { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out' }, '-=0.3')
-          .fromTo('#karyaToolbar',
-            { opacity: 0, y: 20 },
-            { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, '-=0.2')
-          .add(() => animateCards(), '-=0.1');
+        // Hanya setup phone pin, tanpa animasi entry lain
         break;
       }
 
@@ -740,12 +730,12 @@
   // BOTTOM SHEET
   // ═══════════════════════════════════════════════
   const openBottomSheet = (proj) => {
-    const sheet   = $('bottomSheet');
-    const backdrop = $('bottomSheetBackdrop');
+    const sheet     = $('bottomSheet');
+    const backdrop  = $('bottomSheetBackdrop');
+    const bsContent = $('bsContent');
     if (!sheet || !backdrop) return;
 
     const catLabel = CATEGORY_LABELS[proj.category] || proj.category;
-
     $('bsCategory').textContent = catLabel;
     $('bsTitle').textContent    = proj.title;
     $('bsRole').textContent     = proj.role;
@@ -754,40 +744,24 @@
     const preview = $('bsPreview');
     const img     = $('bsPreviewImg');
     if (preview && img) {
-      if (proj.image) {
-        img.src = proj.image;
-        img.alt = proj.title;
-        preview.hidden = false;
-      } else {
-        preview.hidden = true;
-      }
+      if (proj.image) { img.src = proj.image; img.alt = proj.title; preview.hidden = false; }
+      else preview.hidden = true;
     }
 
     const bsLink = $('bsLink');
     if (bsLink) {
-      if (proj.link) {
-        bsLink.href = proj.link;
-        bsLink.hidden = false;
-      } else {
-        bsLink.hidden = true;
-      }
+      if (proj.link) { bsLink.href = proj.link; bsLink.hidden = false; }
+      else bsLink.hidden = true;
     }
 
-    // Store project id for "Detail Lengkap" button
+    if (bsContent) bsContent.hidden = false;
     sheet.dataset.currentId = proj.id;
 
     backdrop.hidden = false;
     sheet.hidden = false;
     document.body.style.overflow = 'hidden';
-
-    // Animate backdrop
     gsap.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power2.out' });
-
-    // Animate sheet slide up
-    gsap.fromTo(sheet,
-      { y: '100%' },
-      { y: '0%', duration: 0.5, ease: 'power3.out' }
-    );
+    gsap.fromTo(sheet, { y: '100%' }, { y: '0%', duration: 0.5, ease: 'power3.out' });
   };
 
   const closeBottomSheet = () => {
