@@ -262,11 +262,11 @@ input, select, textarea { font-family: inherit; color: inherit; }
 .mobile-link--cta { color: var(--midnight-deep); border-bottom: none; }
 
 /* ═══════════════════════════════════════════════════
-   PAGE DOTS
+   PAGE DOTS  (landing only)
 ═══════════════════════════════════════════════════ */
 .page-nav-dots {
   position: absolute;
-  bottom: 2rem;
+  bottom: 2.5rem;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -418,6 +418,9 @@ input, select, textarea { font-family: inherit; color: inherit; }
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  /* pastikan mengisi seluruh layar tanpa celah */
+  inset: 0;
+}
 }
 
 .orb {
@@ -544,6 +547,8 @@ input, select, textarea { font-family: inherit; color: inherit; }
 #page-identitas {
   flex-direction: row;
   overflow: hidden;
+  /* pastikan mengisi penuh, tidak ada celah */
+  inset: 0;
 }
 
 .split-left {
@@ -552,11 +557,12 @@ input, select, textarea { font-family: inherit; color: inherit; }
   display: flex;
   align-items: center;
   overflow-y: auto;
-  padding: 5rem 2rem 3rem;
+  padding: 5rem 3rem 3rem 4rem;
+  /* tidak ada margin kiri tersisa */
+  min-width: 0;
 }
 .split-left-inner {
-  max-width: 560px;
-  margin-inline: auto;
+  max-width: 540px;
   width: 100%;
 }
 
@@ -568,6 +574,7 @@ input, select, textarea { font-family: inherit; color: inherit; }
   justify-content: center;
   padding: 5rem 2.5rem 3rem;
   overflow-y: auto;
+  min-width: 0;
 }
 
 .hero-badge {
@@ -770,7 +777,7 @@ input, select, textarea { font-family: inherit; color: inherit; }
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 2rem 3rem 2rem 3.5rem;
+  padding: 3rem 4rem 3rem 3rem;
   position: relative;
   overflow: hidden;
   background: var(--butter);
@@ -1252,7 +1259,10 @@ a.contact-value:hover { color: var(--butter-dim); }
   height: 240px;
   object-fit: cover;
   display: block;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
 }
+.bottom-sheet-preview img:hover { opacity: 0.88; }
 .bottom-sheet-preview[hidden] { display: none; }
 
 /* Filter bar di dalam bottom sheet */
@@ -1276,7 +1286,10 @@ a.contact-value:hover { color: var(--butter-dim); }
   font-weight: 800;
   color: var(--midnight);
   line-height: 1.2;
+  cursor: pointer;
+  transition: color var(--t);
 }
+.bottom-sheet-title:hover { color: var(--midnight-soft); }
 
 .bottom-sheet-meta {
   display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem;

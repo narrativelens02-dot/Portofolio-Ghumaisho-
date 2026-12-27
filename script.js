@@ -825,7 +825,7 @@
   $('bottomSheetClose')?.addEventListener('click', closeBottomSheet);
   $('bottomSheetBackdrop')?.addEventListener('click', closeBottomSheet);
 
-  // "Detail Lengkap" button in bottom sheet → open full modal
+  // "Detail Lengkap" → buka modal
   $('bsDetailBtn')?.addEventListener('click', () => {
     const sheet = $('bottomSheet');
     const id = sheet?.dataset.currentId;
@@ -835,6 +835,29 @@
     closeBottomSheet();
     setTimeout(() => openProjectModal(proj), 420);
   });
+
+  // Klik thumbnail di bottom sheet → tutup sheet, navigate ke slide proyek itu
+  $('bsPreviewImg')?.addEventListener('click', () => navigateFromSheet());
+  $('bsTitle')?.addEventListener('click',      () => navigateFromSheet());
+
+  const navigateFromSheet = () => {
+    const sheet = $('bottomSheet');
+    const id    = sheet?.dataset.currentId;
+    if (!id) return;
+    const projects = getProjects();
+    const idx = projects.findIndex((p) => p.id === id);
+    if (idx < 0) return;
+    closeBottomSheet();
+    // Navigasi ke halaman karya, lalu jump ke slide
+    setTimeout(() => {
+      if (currentPage !== 'karya') {
+        goTo('karya');
+        setTimeout(() => goToSlide(idx, idx > karyaIndex ? 1 : -1), 900);
+      } else {
+        goToSlide(idx, idx > karyaIndex ? 1 : -1);
+      }
+    }, 450);
+  };
 
   // ═══════════════════════════════════════════════
   // CONTACT FORM
