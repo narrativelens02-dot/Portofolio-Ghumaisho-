@@ -7,6 +7,59 @@
     'web-dev': 'Web Development',
   };
 
+  // ═══════════════════════════════════════
+  // 0. LANDING PAGE — Floating Orb
+  // ═══════════════════════════════════════
+  const landingPage  = document.getElementById('landingPage');
+  const mainWrapper  = document.getElementById('mainWrapper');
+  const landingCta   = document.getElementById('landingCta');
+  const heroLeft     = document.getElementById('heroLeft');
+  const heroRight    = document.getElementById('heroRight');
+
+  const enterMain = () => {
+    if (!landingPage || !mainWrapper) return;
+
+    // Hide landing
+    landingPage.classList.add('is-hidden');
+
+    // Show main wrapper
+    mainWrapper.classList.add('is-visible');
+
+    // After landing fades, remove from flow + trigger split-screen
+    setTimeout(() => {
+      landingPage.style.display = 'none';
+      // Split-screen slide-in
+      heroLeft?.classList.add('slide-in');
+      heroRight?.classList.add('slide-in');
+    }, 850);
+  };
+
+  landingCta?.addEventListener('click', enterMain);
+
+  // Also allow scroll-down on landing to enter
+  let landingScrolled = false;
+  window.addEventListener('wheel', (e) => {
+    if (landingScrolled || !landingPage || landingPage.classList.contains('is-hidden')) return;
+    if (e.deltaY > 30) {
+      landingScrolled = true;
+      enterMain();
+    }
+  }, { passive: true });
+
+  window.addEventListener('touchstart', (() => {
+    let startY = 0;
+    return (e) => { startY = e.touches[0].clientY; };
+  })(), { passive: true });
+
+  window.addEventListener('touchend', (() => {
+    let startY = 0;
+    return (e) => {
+      if (landingScrolled || !landingPage || landingPage.classList.contains('is-hidden')) return;
+      const diff = startY - e.changedTouches[0].clientY;
+      if (diff > 40) { landingScrolled = true; enterMain(); }
+    };
+  })(), { passive: true });
+
   // 1. Mobile Navigation Toggle
   const navToggle = document.getElementById('navToggle');
   const navMobile = document.getElementById('navMobile');
@@ -258,4 +311,116 @@
 
   // Initial render
   renderPortfolio();
+
+  // ═══════════════════════════════════════
+  // 5. GSAP ScrollTrigger Animations
+  // ═══════════════════════════════════════
+  const initGSAP = () => {
+    if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    // — Fade-up elements (section headers, filter bar)
+    gsap.utils.toArray('.gsap-fade-up').forEach((el) => {
+      gsap.to(el, {
+        opacity: 1,
+        y: 0,
+        duration: 0.8,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 88%',
+          toggleActions: 'play none none none',
+        },
+      });
+    });
+
+    // — Slide from left
+    gsap.utils.toArray('.gsap-slide-left').forEach((el) => {
+      gsap.to(el, {
+        opacity: 1,
+        x: 0,
+        duration: 0.9,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 85%',
+          toggleActions: 'play none none none',
+        },
+      });
+    });
+
+    // — Slide from right
+    gsap.utils.toArray('.gsap-slide-right').forEach((el) => {
+      gsap.to(el, {
+        opacity: 1,
+        x: 0,
+        duration: 0.9,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 85%',
+          toggleActions: 'play none none none',
+        },
+      });
+    });
+
+    // — Portfolio cards stagger
+    const animateCards = () => {
+      const cards = document.querySelectorAll('#portfolioGrid .project-card');
+      if (!cards.length) return;
+
+      gsap.to(cards, {
+        opacity: 1,
+        y: 0,
+        duration: 0.65,
+        ease: 'power3.out',
+        stagger: 0.12,
+        scrollTrigger: {
+          trigger: '#portfolioGrid',
+          start: 'top 85%',
+          toggleActions: 'play none none none',
+        },
+      });
+    };
+
+    // Run once after initial render, then re-run on filter change
+    setTimeout(animateCards, 100);
+
+    // Re-animate after filter buttons change cards
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setTimeout(() => {
+          ScrollTrigger.refresh();
+          animateCards();
+        }, 50);
+      });
+    });
+
+    // — Service cards stagger
+    gsap.utils.toArray('.service-card.gsap-fade-up').forEach((el, i) => {
+      gsap.to(el, {
+        opacity: 1,
+        y: 0,
+        duration: 0.7,
+        ease: 'power3.out',
+        delay: i * 0.12,
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 88%',
+          toggleActions: 'play none none none',
+        },
+      });
+    });
+  };
+
+  // Init GSAP after landing exits (so scroll positions are correct)
+  const gsapInitObserver = new MutationObserver(() => {
+    if (mainWrapper?.classList.contains('is-visible')) {
+      setTimeout(initGSAP, 100);
+      gsapInitObserver.disconnect();
+    }
+  });
+  if (mainWrapper) gsapInitObserver.observe(mainWrapper, { attributes: true });
+
 })();
