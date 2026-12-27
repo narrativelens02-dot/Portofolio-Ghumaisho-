@@ -5,6 +5,7 @@
   // CONFIG
   // ═══════════════════════════════════════════════
   const PAGES = ['landing', 'identitas', 'karya', 'skill', 'layanan', 'kontak'];
+  const SCROLL_PAGES = ['karya', 'skill', 'layanan', 'kontak'];
   const CATEGORY_LABELS = {
     'desain-grafis': 'Desain Grafis',
     'ui-ux': 'UI/UX Design',
@@ -17,6 +18,9 @@
   let currentPage = 'landing';
   let isAnimating = false;
   let activeFilter = 'all';
+  let activeLenis = null;
+  let phoneScrollTrigger = null;
+  let currentStepIndex = 0;
 
   // ═══════════════════════════════════════════════
   // HELPERS
@@ -26,6 +30,229 @@
     String(str)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  // ═══════════════════════════════════════════════
+  // LENIS SMOOTH SCROLL
+  // ═══════════════════════════════════════════════
+  const destroyLenis = () => {
+    if (activeLenis) {
+      activeLenis.destroy();
+      activeLenis = null;
+    }
+    if (phoneScrollTrigger) {
+      phoneScrollTrigger.kill();
+      phoneScrollTrigger = null;
+    }
+    ScrollTrigger.getAll().forEach((st) => st.kill());
+  };
+
+  const initLenis = (page) => {
+    destroyLenis();
+    if (!SCROLL_PAGES.includes(page)) return;
+
+    const scrollEl = document.querySelector(`#page-${page} .page-scroll-inner`);
+    if (!scrollEl) return;
+
+    activeLenis = new Lenis({
+      wrapper: scrollEl,
+      content: scrollEl,
+      smoothWheel: true,
+      lerp: 0.1,
+      duration: 1.2,
+    });
+
+    const raf = (time) => {
+      if (!activeLenis) return;
+      activeLenis.raf(time);
+      requestAnimationFrame(raf);
+    };
+    requestAnimationFrame(raf);
+
+    // Register ScrollTrigger scroller
+    if (page === 'karya') {
+      ScrollTrigger.scrollerProxy(scrollEl, {
+        scrollTop(value) {
+          if (arguments.length) {
+            scrollEl.scrollTop = value;
+          }
+          return scrollEl.scrollTop;
+        },
+        getBoundingClientRect() {
+          return { top: 0, left: 0, width: window.innerWidth, height: window.innerHeight };
+        },
+      });
+      activeLenis.on('scroll', ScrollTrigger.update);
+      ScrollTrigger.addEventListener('refresh', () => activeLenis.resize());
+      ScrollTrigger.refresh();
+      setTimeout(() => setupPhonePinScrollTrigger(scrollEl), 100);
+    }
+  };
+
+  // ═══════════════════════════════════════════════
+  // PHONE PIN SCROLL TRIGGER
+  // ═══════════════════════════════════════════════
+  const setupPhonePinScrollTrigger = (scrollEl) => {
+    const section = $('phonePinSection');
+    const steps = document.querySelectorAll('.phone-step');
+    const stepDots = document.querySelectorAll('.step-dot');
+    if (!section || !steps.length) return;
+
+    // Set first step active
+    steps.forEach((s, i) => s.classList.toggle('is-active', i === 0));
+    stepDots.forEach((d, i) => d.classList.toggle('step-dot-active', i === 0));
+    currentStepIndex = 0;
+
+    const totalSteps = steps.length;
+
+    phoneScrollTrigger = ScrollTrigger.create({
+      trigger: section,
+      scroller: scrollEl,
+      start: 'top top+=68',
+      end: `+=${totalSteps * 300}`,
+      scrub: false,
+      pin: '#phonePinSection .phone-pin-left',
+      pinSpacing: false,
+      onUpdate: (self) => {
+        const progress = self.progress;
+        const idx = Math.min(
+          Math.floor(progress * totalSteps),
+          totalSteps - 1
+        );
+        if (idx !== currentStepIndex) {
+          currentStepIndex = idx;
+          steps.forEach((s, i) => s.classList.toggle('is-active', i === idx));
+          stepDots.forEach((d, i) => d.classList.toggle('step-dot-active', i === idx));
+        }
+      },
+    });
+  };
+
+  // ═══════════════════════════════════════════════
+  // WORD-BY-WORD TITLE SPLIT ANIMATION
+  // ═══════════════════════════════════════════════
+  const splitAndAnimateTitles = (container) => {
+    if (!container) return;
+    const titles = container.querySelectorAll(
+      'h1.landing-title, h2.section-title, h2.hero-title'
+    );
+
+    titles.forEach((el) => {
+      // Skip if already split
+      if (el.dataset.split === 'done') return;
+      el.dataset.split = 'done';
+
+      // For landing title (.lt-solid + .lt-outline), animate differently
+      if (el.classList.contains('landing-title')) {
+        const spans = el.querySelectorAll('.lt-solid, .lt-outline');
+        gsap.fromTo(
+          spans,
+          { opacity: 0, y: 40 },
+          { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out', stagger: 0.12, delay: 0.2 }
+        );
+        return;
+      }
+
+      // For other titles: split text nodes into word spans
+      // Preserve child elements (spans with classes like text-gold)
+      const originalHTML = el.innerHTML;
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = originalHTML;
+
+      const wordSpans = [];
+
+      const processNode = (node) => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const text = node.textContent;
+          const words = text.split(/(\s+)/);
+          const frag = document.createDocumentFragment();
+          words.forEach((word) => {
+            if (/^\s+$/.test(word) || word === '') {
+              frag.appendChild(document.createTextNode(word));
+            } else {
+              const outer = document.createElement('span');
+              outer.className = 'word-wrap';
+              outer.style.display = 'inline-block';
+              outer.style.overflow = 'hidden';
+              outer.style.verticalAlign = 'bottom';
+              const inner = document.createElement('span');
+              inner.className = 'word-inner';
+              inner.style.display = 'inline-block';
+              inner.textContent = word;
+              outer.appendChild(inner);
+              frag.appendChild(outer);
+              wordSpans.push(inner);
+            }
+          });
+          node.parentNode.replaceChild(frag, node);
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          // Process child text nodes inside elements (e.g. <span class="text-gold">)
+          Array.from(node.childNodes).forEach(processNode);
+        }
+      };
+
+      Array.from(tempDiv.childNodes).forEach(processNode);
+      el.innerHTML = tempDiv.innerHTML;
+
+      // Re-collect word-inners after innerHTML update
+      const freshWordInners = Array.from(el.querySelectorAll('.word-inner'));
+      if (freshWordInners.length) {
+        gsap.fromTo(
+          freshWordInners,
+          { y: '110%', opacity: 0 },
+          {
+            y: '0%',
+            opacity: 1,
+            duration: 0.7,
+            ease: 'power3.out',
+            stagger: 0.08,
+            delay: 0.1,
+          }
+        );
+      }
+    });
+  };
+
+  // ═══════════════════════════════════════════════
+  // CURTAIN WIPE TRANSITION
+  // ═══════════════════════════════════════════════
+  const curtainTransition = (fromEl, toEl, dir, onMidpoint, onComplete) => {
+    const curtain = $('curtain');
+
+    // dir: 1 = forward (wipe right→left), -1 = backward (wipe left→right)
+    // Forward: curtain comes in from right, exits to left
+    // Backward: curtain comes in from left, exits to right
+
+    const inFrom  = dir >= 0 ? 'inset(0 100% 0 0)' : 'inset(0 0% 0 100%)';
+    const inTo    = 'inset(0 0% 0 0%)';
+    const outFrom = 'inset(0 0% 0 0%)';
+    const outTo   = dir >= 0 ? 'inset(0 0% 0 100%)' : 'inset(0 100% 0 0%)';
+
+    gsap.set(curtain, { clipPath: inFrom, pointerEvents: 'all' });
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        gsap.set(curtain, { pointerEvents: 'none' });
+        if (onComplete) onComplete();
+      },
+    });
+
+    // Phase 1: curtain sweeps in
+    tl.to(curtain, {
+      clipPath: inTo,
+      duration: 0.38,
+      ease: 'power3.inOut',
+      onComplete: () => {
+        if (onMidpoint) onMidpoint();
+      },
+    });
+
+    // Phase 2: curtain sweeps out
+    tl.to(curtain, {
+      clipPath: outTo,
+      duration: 0.38,
+      ease: 'power3.inOut',
+    }, '+=0.04');
+  };
 
   // ═══════════════════════════════════════════════
   // PAGE ROUTER
@@ -42,30 +269,26 @@
 
     const dir = PAGES.indexOf(target) > PAGES.indexOf(currentPage) ? 1 : -1;
 
-    // Prep incoming page
-    gsap.set(toEl, { display: 'flex', opacity: 0, x: dir * 60, y: dir * 20 });
-
-    // Animate out current
-    gsap.to(fromEl, {
-      opacity: 0, x: dir * -60, y: dir * -20,
-      duration: 0.45, ease: 'power2.in',
-      onComplete: () => {
-        gsap.set(fromEl, { display: 'none', x: 0, y: 0 });
+    curtainTransition(
+      fromEl,
+      toEl,
+      dir,
+      // Midpoint: swap pages while curtain covers screen
+      () => {
+        gsap.set(fromEl, { display: 'none' });
+        gsap.set(toEl, { display: 'flex', opacity: 1 });
         currentPage = target;
         updateNav(target);
         updateDots(target);
-
-        // Animate in
-        gsap.to(toEl, {
-          opacity: 1, x: 0, y: 0,
-          duration: 0.55, ease: 'power3.out',
-          onComplete: () => {
-            isAnimating = false;
-            runPageAnimation(target);
-          },
-        });
+        destroyLenis();
+        initLenis(target);
       },
-    });
+      // Complete: curtain gone, run page animation
+      () => {
+        isAnimating = false;
+        runPageAnimation(target);
+      }
+    );
   };
 
   // Initial page show (no transition)
@@ -88,96 +311,105 @@
   const runPageAnimation = (page) => {
     if (typeof gsap === 'undefined') return;
 
+    const pageEl = $(`page-${page}`);
+    if (!pageEl) return;
+
+    // Always run word-split on headings
+    splitAndAnimateTitles(pageEl);
+
     switch (page) {
 
-      // ── LANDING: orbs already CSS animated; animate text in ──
       case 'landing': {
         const tl = gsap.timeline();
-        tl.fromTo('.landing-eyebrow', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' })
-          .fromTo('.landing-title',   { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' }, '-=0.3')
-          .fromTo('.landing-sub',     { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, '-=0.4')
-          .fromTo('.landing-cta',     { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.4)' }, '-=0.3')
-          .fromTo('.landing-hint',    { opacity: 0 }, { opacity: 1, duration: 0.5 }, '-=0.1');
+        tl.fromTo('.landing-eyebrow',
+            { opacity: 0, y: 20 },
+            { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' })
+          .fromTo('.landing-sub',
+            { opacity: 0, y: 20 },
+            { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, '-=0.3')
+          .fromTo('.landing-cta',
+            { opacity: 0, scale: 0.85 },
+            { opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.4)' }, '-=0.3')
+          .fromTo('.landing-hint',
+            { opacity: 0 },
+            { opacity: 1, duration: 0.5 }, '-=0.1');
         break;
       }
 
-      // ── IDENTITAS: split screen slide-in ──
       case 'identitas': {
         const tl = gsap.timeline();
         tl.fromTo('#splitLeft',
-            { x: -80, opacity: 0 },
-            { x: 0, opacity: 1, duration: 0.75, ease: 'power3.out' })
+            { x: -60, opacity: 0 },
+            { x: 0, opacity: 1, duration: 0.65, ease: 'power3.out' })
           .fromTo('#splitRight',
-            { x: 80, opacity: 0 },
-            { x: 0, opacity: 1, duration: 0.75, ease: 'power3.out' }, '-=0.55')
-          // Stagger children inside left panel
-          .fromTo('#splitLeft .hero-badge, #splitLeft .hero-title, #splitLeft .hero-subtitle, #splitLeft .hero-skills, #splitLeft .hero-actions',
-            { opacity: 0, y: 24 },
-            { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out', stagger: 0.1 }, '-=0.4');
+            { x: 60, opacity: 0 },
+            { x: 0, opacity: 1, duration: 0.65, ease: 'power3.out' }, '-=0.5')
+          .fromTo('#splitLeft .hero-badge, #splitLeft .hero-subtitle, #splitLeft .hero-skills, #splitLeft .hero-actions',
+            { opacity: 0, y: 20 },
+            { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out', stagger: 0.1 }, '-=0.35');
         break;
       }
 
-      // ── KARYA: header fade-up, cards stagger ──
       case 'karya': {
         renderPortfolio();
         const tl = gsap.timeline();
         tl.fromTo('#karyaHeader',
-            { opacity: 0, y: 32 },
+            { opacity: 0, y: 28 },
             { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' })
+          .fromTo('#phonePinSection',
+            { opacity: 0, y: 32 },
+            { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out' }, '-=0.3')
           .fromTo('#karyaToolbar',
             { opacity: 0, y: 20 },
-            { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, '-=0.3')
+            { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, '-=0.2')
           .add(() => animateCards(), '-=0.1');
         break;
       }
 
-      // ── SKILL: left story + right tools slide in ──
       case 'skill': {
         const tl = gsap.timeline();
         tl.fromTo('#skillHeader',
-            { opacity: 0, y: 30 },
+            { opacity: 0, y: 28 },
             { opacity: 1, y: 0, duration: 0.55, ease: 'power3.out' })
           .fromTo('#skillStory',
-            { opacity: 0, x: -60 },
+            { opacity: 0, x: -50 },
             { opacity: 1, x: 0, duration: 0.65, ease: 'power3.out' }, '-=0.2')
           .fromTo('#skillTools',
-            { opacity: 0, x: 60 },
+            { opacity: 0, x: 50 },
             { opacity: 1, x: 0, duration: 0.65, ease: 'power3.out' }, '-=0.5')
           .fromTo('#skillAchievements .achievement-card',
             { opacity: 0, y: 24, scale: 0.95 },
             { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: 'back.out(1.3)', stagger: 0.1 }, '-=0.3')
           .fromTo('.tool-group',
-            { opacity: 0, y: 16 },
+            { opacity: 0, y: 14 },
             { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out', stagger: 0.08 }, '-=0.4');
         break;
       }
 
-      // ── LAYANAN: header + cards stagger ──
       case 'layanan': {
         const tl = gsap.timeline();
         tl.fromTo('#layananHeader',
-            { opacity: 0, y: 32 },
+            { opacity: 0, y: 28 },
             { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' })
           .fromTo(['#svc-1', '#svc-2', '#svc-3'],
-            { opacity: 0, y: 40, scale: 0.96 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: 'power3.out', stagger: 0.15 }, '-=0.3')
+            { opacity: 0, y: 40, rotateX: 8, scale: 0.97 },
+            { opacity: 1, y: 0, rotateX: 0, scale: 1, duration: 0.65, ease: 'power3.out', stagger: 0.14 }, '-=0.3')
           .fromTo('#layananCta',
             { opacity: 0, y: 20 },
             { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, '-=0.1');
         break;
       }
 
-      // ── KONTAK: left info + right form slide in ──
       case 'kontak': {
         const tl = gsap.timeline();
         tl.fromTo('#kontakInfo',
-            { opacity: 0, x: -60 },
+            { opacity: 0, x: -50 },
             { opacity: 1, x: 0, duration: 0.65, ease: 'power3.out' })
           .fromTo('.contact-form',
-            { opacity: 0, x: 60 },
+            { opacity: 0, x: 50 },
             { opacity: 1, x: 0, duration: 0.65, ease: 'power3.out' }, '-=0.5')
           .fromTo('.contact-form .form-group',
-            { opacity: 0, y: 16 },
+            { opacity: 0, y: 14 },
             { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out', stagger: 0.07 }, '-=0.4');
         break;
       }
@@ -191,16 +423,53 @@
     const header = $('siteHeader');
     if (!header) return;
 
-    // Hide header on landing
     if (page === 'landing') {
-      gsap.to(header, { opacity: 0, y: -10, duration: 0.3, pointerEvents: 'none' });
+      gsap.to(header, { opacity: 0, y: -10, duration: 0.3,
+        onComplete: () => { header.style.pointerEvents = 'none'; }
+      });
     } else {
-      gsap.to(header, { opacity: 1, y: 0, duration: 0.4, pointerEvents: 'all' });
+      header.style.pointerEvents = 'all';
+      gsap.to(header, { opacity: 1, y: 0, duration: 0.4 });
     }
 
-    // Active state on nav links
     document.querySelectorAll('[data-page]').forEach((el) => {
       el.classList.toggle('is-active', el.dataset.page === page);
+    });
+
+    // Update nav indicator
+    updateNavIndicator(page);
+  };
+
+  const updateNavIndicator = (page) => {
+    const indicator = $('navIndicator');
+    const navDesktop = $('navDesktop');
+    if (!indicator || !navDesktop) return;
+
+    // Don't show indicator on landing or for the CTA button
+    if (page === 'landing') {
+      indicator.classList.remove('is-visible');
+      return;
+    }
+
+    // Find the active non-CTA nav link
+    const activeBtn = navDesktop.querySelector(`.nav-link:not(.nav-link--cta)[data-page="${page}"]`);
+    if (!activeBtn) {
+      indicator.classList.remove('is-visible');
+      return;
+    }
+
+    const navRect = navDesktop.getBoundingClientRect();
+    const btnRect = activeBtn.getBoundingClientRect();
+    const targetX = btnRect.left - navRect.left;
+    const targetW = btnRect.width;
+
+    indicator.classList.add('is-visible');
+
+    gsap.to(indicator, {
+      x: targetX,
+      width: targetW,
+      duration: 0.45,
+      ease: 'power3.out',
     });
   };
 
@@ -234,7 +503,6 @@
     goTo(target);
   });
 
-  // Brand button → landing
   $('navBrandBtn')?.addEventListener('click', () => goTo('landing'));
 
   // ═══════════════════════════════════════════════
@@ -253,13 +521,12 @@
   // ═══════════════════════════════════════════════
   let wheelCooldown = false;
   window.addEventListener('wheel', (e) => {
-    // Only intercept on full-screen pages (landing & identitas)
     if (!['landing', 'identitas'].includes(currentPage)) return;
     if (wheelCooldown || isAnimating) return;
     const dir = e.deltaY > 30 ? 1 : e.deltaY < -30 ? -1 : 0;
     if (!dir) return;
     wheelCooldown = true;
-    setTimeout(() => { wheelCooldown = false; }, 800);
+    setTimeout(() => { wheelCooldown = false; }, 900);
     const idx = PAGES.indexOf(currentPage) + dir;
     if (idx >= 0 && idx < PAGES.length) goTo(PAGES[idx]);
   }, { passive: true });
@@ -276,6 +543,8 @@
     if (e.key === 'Escape') {
       const modal = $('projectModal');
       if (modal && !modal.hidden) closeProjectModal();
+      const bs = $('bottomSheet');
+      if (bs && !bs.hidden) closeBottomSheet();
     }
   });
 
@@ -315,8 +584,8 @@
     grid.innerHTML = filtered.map((proj) => {
       const catLabel = CATEGORY_LABELS[proj.category] || proj.category;
       const mediaHtml = proj.image
-        ? `<img src="${proj.image}" alt="${escapeHtml(proj.title)}" class="project-thumb" />`
-        : `<div class="project-thumb-placeholder">${escapeHtml(catLabel.toUpperCase())}</div>`;
+        ? `<img src="${proj.image}" alt="${escapeHtml(proj.title)}" class="project-thumb" data-id="${escapeHtml(proj.id)}" />`
+        : `<div class="project-thumb-placeholder" data-id="${escapeHtml(proj.id)}">${escapeHtml(catLabel.toUpperCase())}</div>`;
       const extLink = proj.link
         ? `<a href="${escapeHtml(proj.link)}" target="_blank" rel="noopener noreferrer" class="project-ext">Kunjungi Situs</a>`
         : '';
@@ -361,24 +630,28 @@
     });
   });
 
-  // Animate portfolio cards
+  // Animate portfolio cards with 3D entrance
   const animateCards = () => {
     const cards = document.querySelectorAll('#portfolioGrid .project-card');
     if (!cards.length) return;
     gsap.fromTo(cards,
-      { opacity: 0, y: 32, scale: 0.97 },
-      { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: 'power3.out', stagger: 0.1 }
+      { opacity: 0, y: 40, rotateX: 8, scale: 0.97 },
+      {
+        opacity: 1, y: 0, rotateX: 0, scale: 1,
+        duration: 0.6, ease: 'power3.out', stagger: 0.1,
+        clearProps: 'rotateX',
+      }
     );
   };
 
   // ═══════════════════════════════════════════════
-  // PROJECT DETAIL MODAL
+  // PROJECT DETAIL MODAL (triggered by "Detail Proyek" button)
   // ═══════════════════════════════════════════════
   const closeProjectModal = () => {
     const modal = $('projectModal');
     if (!modal) return;
     gsap.to(modal.querySelector('.modal-dialog'), {
-      opacity: 0, y: 20, scale: 0.97, duration: 0.3, ease: 'power2.in',
+      opacity: 0, y: 20, scale: 0.97, duration: 0.28, ease: 'power2.in',
       onComplete: () => {
         modal.hidden = true;
         document.body.style.overflow = '';
@@ -387,19 +660,34 @@
   };
 
   $('portfolioGrid')?.addEventListener('click', (e) => {
+    // Handle "Detail Proyek" button
     const btn = e.target.closest('.btn-detail');
-    if (!btn) return;
-    const proj = getProjects().find((p) => p.id === btn.dataset.id);
-    if (!proj) return;
+    if (btn) {
+      const proj = getProjects().find((p) => p.id === btn.dataset.id);
+      if (!proj) return;
+      openProjectModal(proj);
+      return;
+    }
 
+    // Handle thumbnail click → bottom sheet
+    const thumb = e.target.closest('.project-thumb, .project-thumb-placeholder');
+    if (thumb) {
+      const id = thumb.dataset.id;
+      const proj = getProjects().find((p) => p.id === id);
+      if (!proj) return;
+      openBottomSheet(proj);
+    }
+  });
+
+  const openProjectModal = (proj) => {
     const modal = $('projectModal');
     if (!modal) return;
 
-    $('modalCategory').textContent   = CATEGORY_LABELS[proj.category] || proj.category;
-    $('modalTitle').textContent      = proj.title;
-    $('modalSummary').textContent    = `${proj.role} — ${proj.result}`;
-    $('modalRole').textContent       = proj.role;
-    $('modalResult').textContent     = proj.result;
+    $('modalCategory').textContent = CATEGORY_LABELS[proj.category] || proj.category;
+    $('modalTitle').textContent    = proj.title;
+    $('modalSummary').textContent  = `${proj.role} — ${proj.result}`;
+    $('modalRole').textContent     = proj.role;
+    $('modalResult').textContent   = proj.result;
 
     const featWrap = $('modalFeaturesWrap');
     const featList = $('modalFeatures');
@@ -440,12 +728,102 @@
       { opacity: 1, y: 0,  scale: 1, duration: 0.45, ease: 'back.out(1.3)' }
     );
     $('modalClose')?.focus();
-  });
+  };
 
   $('modalClose')?.addEventListener('click', closeProjectModal);
   $('modalInquire')?.addEventListener('click', () => { closeProjectModal(); });
   $('projectModal')?.addEventListener('click', (e) => {
     if (e.target === $('projectModal')) closeProjectModal();
+  });
+
+  // ═══════════════════════════════════════════════
+  // BOTTOM SHEET
+  // ═══════════════════════════════════════════════
+  const openBottomSheet = (proj) => {
+    const sheet   = $('bottomSheet');
+    const backdrop = $('bottomSheetBackdrop');
+    if (!sheet || !backdrop) return;
+
+    const catLabel = CATEGORY_LABELS[proj.category] || proj.category;
+
+    $('bsCategory').textContent = catLabel;
+    $('bsTitle').textContent    = proj.title;
+    $('bsRole').textContent     = proj.role;
+    $('bsResult').textContent   = proj.result;
+
+    const preview = $('bsPreview');
+    const img     = $('bsPreviewImg');
+    if (preview && img) {
+      if (proj.image) {
+        img.src = proj.image;
+        img.alt = proj.title;
+        preview.hidden = false;
+      } else {
+        preview.hidden = true;
+      }
+    }
+
+    const bsLink = $('bsLink');
+    if (bsLink) {
+      if (proj.link) {
+        bsLink.href = proj.link;
+        bsLink.hidden = false;
+      } else {
+        bsLink.hidden = true;
+      }
+    }
+
+    // Store project id for "Detail Lengkap" button
+    sheet.dataset.currentId = proj.id;
+
+    backdrop.hidden = false;
+    sheet.hidden = false;
+    document.body.style.overflow = 'hidden';
+
+    // Animate backdrop
+    gsap.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power2.out' });
+
+    // Animate sheet slide up
+    gsap.fromTo(sheet,
+      { y: '100%' },
+      { y: '0%', duration: 0.5, ease: 'power3.out' }
+    );
+  };
+
+  const closeBottomSheet = () => {
+    const sheet   = $('bottomSheet');
+    const backdrop = $('bottomSheetBackdrop');
+    if (!sheet) return;
+
+    gsap.to(sheet, {
+      y: '100%',
+      duration: 0.4,
+      ease: 'power3.in',
+      onComplete: () => {
+        sheet.hidden = true;
+        document.body.style.overflow = '';
+      },
+    });
+    gsap.to(backdrop, {
+      opacity: 0,
+      duration: 0.3,
+      ease: 'power2.in',
+      onComplete: () => { if (backdrop) backdrop.hidden = true; },
+    });
+  };
+
+  $('bottomSheetClose')?.addEventListener('click', closeBottomSheet);
+  $('bottomSheetBackdrop')?.addEventListener('click', closeBottomSheet);
+
+  // "Detail Lengkap" button in bottom sheet → open full modal
+  $('bsDetailBtn')?.addEventListener('click', () => {
+    const sheet = $('bottomSheet');
+    const id = sheet?.dataset.currentId;
+    if (!id) return;
+    const proj = getProjects().find((p) => p.id === id);
+    if (!proj) return;
+    closeBottomSheet();
+    setTimeout(() => openProjectModal(proj), 420);
   });
 
   // ═══════════════════════════════════════════════
@@ -469,14 +847,28 @@
       status.className = 'form-status is-error';
       return;
     }
-    status.textContent = `Terima kasih, ${name}! Pesan untuk layanan "${service}" telah dicatat.`;
+    status.textContent = `Terima kasih, ${escapeHtml(name)}! Pesan untuk layanan "${escapeHtml(service)}" telah dicatat.`;
     status.className = 'form-status is-success';
     $('contactForm').reset();
   });
 
   // ═══════════════════════════════════════════════
+  // RESIZE — recalculate nav indicator
+  // ═══════════════════════════════════════════════
+  window.addEventListener('resize', () => {
+    if (currentPage !== 'landing') updateNavIndicator(currentPage);
+    if (activeLenis) activeLenis.resize();
+    ScrollTrigger.refresh();
+  });
+
+  // ═══════════════════════════════════════════════
   // INIT
   // ═══════════════════════════════════════════════
+  // Register GSAP plugins
+  if (typeof ScrollTrigger !== 'undefined') {
+    gsap.registerPlugin(ScrollTrigger);
+  }
+
   showInitial();
   updateNav('landing');
   updateDots('landing');

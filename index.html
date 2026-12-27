@@ -13,7 +13,12 @@
 <body>
 
   <!-- ══════════════════════════════════════
-       NAV — fixed, selalu terlihat
+       CURTAIN — full-screen wipe overlay
+  ══════════════════════════════════════ -->
+  <div class="curtain" id="curtain" aria-hidden="true"></div>
+
+  <!-- ══════════════════════════════════════
+       NAV — fixed, always visible
   ══════════════════════════════════════ -->
   <header class="site-header" id="siteHeader">
     <div class="container header-inner">
@@ -22,12 +27,13 @@
         <span class="brand-name">GHUAMISHO<span class="gold-dot">.</span></span>
       </button>
 
-      <nav class="nav-desktop" aria-label="Navigasi utama">
+      <nav class="nav-desktop" aria-label="Navigasi utama" id="navDesktop">
         <button class="nav-link" data-page="identitas">Identitas</button>
         <button class="nav-link" data-page="karya">Karya</button>
         <button class="nav-link" data-page="skill">Skill</button>
         <button class="nav-link" data-page="layanan">Layanan</button>
         <button class="nav-link nav-link--cta" data-page="kontak">Hubungi Saya</button>
+        <span class="nav-indicator" id="navIndicator" aria-hidden="true"></span>
       </nav>
 
       <button type="button" class="nav-toggle" id="navToggle"
@@ -140,7 +146,7 @@
     <!-- ── PAGE: KARYA ── -->
     <div class="page page-light" id="page-karya" data-page="karya">
       <div class="bg-grid" aria-hidden="true"></div>
-      <div class="page-scroll-inner">
+      <div class="page-scroll-inner" id="karyaScroll">
         <div class="container">
           <div class="page-header" id="karyaHeader">
             <div>
@@ -149,6 +155,60 @@
             </div>
             <p class="section-desc">Ruang kurasi untuk menampilkan karya desain grafis, UI/UX, dan pengembangan web.</p>
           </div>
+
+          <!-- ── PINNED PHONE MOCKUP ── -->
+          <div class="phone-pin-section" id="phonePinSection">
+            <div class="phone-pin-left">
+              <div class="phone-frame" id="phoneFrame">
+                <div class="phone-status-bar">
+                  <span class="phone-time">09:41</span>
+                  <div class="phone-icons">
+                    <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor" aria-hidden="true"><rect x="0" y="3" width="2" height="7" rx="1"/><rect x="3" y="2" width="2" height="8" rx="1"/><rect x="6" y="1" width="2" height="9" rx="1"/><rect x="9" y="0" width="2" height="10" rx="1"/></svg>
+                    <svg width="14" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                    <svg width="22" height="11" viewBox="0 0 22 11" fill="currentColor" aria-hidden="true"><rect x="0" y="1" width="18" height="9" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/><rect x="1.5" y="2.5" width="12" height="6" rx="1"/><path d="M19 3.5v4a1.5 1.5 0 0 0 0-4Z"/></svg>
+                  </div>
+                </div>
+                <div class="phone-screen">
+                  <iframe
+                    src="https://pt-kreatif-indonesia.vercel.app/"
+                    title="PT Kreatif Indonesia — Project Management Platform"
+                    loading="lazy"
+                    sandbox="allow-scripts allow-same-origin allow-forms"
+                  ></iframe>
+                </div>
+                <div class="phone-home-indicator"></div>
+              </div>
+            </div>
+            <div class="phone-pin-right" id="phonePinRight">
+              <div class="phone-step" data-step="0">
+                <span class="phone-step-eyebrow">01 // FEATURED PROJECT</span>
+                <h3 class="phone-step-title">PT Kreatif Indonesia</h3>
+                <p class="phone-step-desc">Platform manajemen proyek &amp; KPI berbasis web. Dibangun dengan Next.js &amp; PostgreSQL, siap pakai untuk tim multi-role.</p>
+              </div>
+              <div class="phone-step" data-step="1">
+                <span class="phone-step-eyebrow">02 // FITUR UTAMA</span>
+                <h3 class="phone-step-title">Role-Based Access Control</h3>
+                <p class="phone-step-desc">Admin, Manager, HRD, dan Member — setiap role punya dashboard dan akses tersendiri dengan autentikasi aman.</p>
+              </div>
+              <div class="phone-step" data-step="2">
+                <span class="phone-step-eyebrow">03 // HASIL</span>
+                <h3 class="phone-step-title">KPI Otomatis &amp; Real-Time</h3>
+                <p class="phone-step-desc">Kalkulasi skor KPI mingguan otomatis, dashboard statistik real-time, dan review checklist 5 dimensi kualitas kerja.</p>
+              </div>
+              <div class="phone-step-caption" id="phoneStepCaption">
+                <div class="step-dots">
+                  <span class="step-dot step-dot-active"></span>
+                  <span class="step-dot"></span>
+                  <span class="step-dot"></span>
+                </div>
+                <a href="https://pt-kreatif-indonesia.vercel.app/" target="_blank" rel="noopener noreferrer" class="btn btn-primary phone-visit-btn">
+                  Kunjungi Situs
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                </a>
+              </div>
+            </div>
+          </div>
+          <!-- /PINNED PHONE MOCKUP -->
 
           <div class="gallery-toolbar" id="karyaToolbar">
             <div class="filter-bar" role="tablist">
@@ -179,7 +239,7 @@
 
     <!-- ── PAGE: SKILL ── -->
     <div class="page page-dark" id="page-skill" data-page="skill">
-      <div class="page-scroll-inner">
+      <div class="page-scroll-inner" id="skillScroll">
         <div class="container">
           <div class="page-header" id="skillHeader">
             <span class="section-eyebrow">02 // TENTANG SAYA &amp; KEAHLIAN</span>
@@ -252,7 +312,7 @@
     <!-- ── PAGE: LAYANAN ── -->
     <div class="page page-light" id="page-layanan" data-page="layanan">
       <div class="bg-grid" aria-hidden="true"></div>
-      <div class="page-scroll-inner">
+      <div class="page-scroll-inner" id="layananScroll">
         <div class="container">
           <div class="page-header" id="layananHeader">
             <div>
@@ -308,7 +368,7 @@
 
     <!-- ── PAGE: KONTAK ── -->
     <div class="page page-dark" id="page-kontak" data-page="kontak">
-      <div class="page-scroll-inner">
+      <div class="page-scroll-inner" id="kontakScroll">
         <div class="container contact-grid">
           <div class="contact-info" id="kontakInfo">
             <span class="section-eyebrow">04 // KONTAK</span>
@@ -371,7 +431,9 @@
 
   </div><!-- /page-container -->
 
-  <!-- Project Detail Modal -->
+  <!-- ══════════════════════════════════════
+       Project Detail Modal
+  ══════════════════════════════════════ -->
   <div class="modal-backdrop" id="projectModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-dialog">
       <div class="modal-header">
@@ -408,7 +470,40 @@
     </div>
   </div>
 
+  <!-- ══════════════════════════════════════
+       Bottom Sheet
+  ══════════════════════════════════════ -->
+  <div class="bottom-sheet-backdrop" id="bottomSheetBackdrop" hidden aria-hidden="true"></div>
+  <div class="bottom-sheet" id="bottomSheet" hidden role="dialog" aria-modal="true" aria-label="Detail Proyek">
+    <div class="bottom-sheet-handle" aria-hidden="true"></div>
+    <button type="button" class="bottom-sheet-close" id="bottomSheetClose" aria-label="Tutup">&times;</button>
+    <div class="bottom-sheet-preview" id="bsPreview" hidden>
+      <img src="" alt="" id="bsPreviewImg" />
+    </div>
+    <div class="bottom-sheet-content">
+      <span class="gold-tag" id="bsCategory"></span>
+      <h3 class="bottom-sheet-title" id="bsTitle"></h3>
+      <div class="bottom-sheet-meta">
+        <div>
+          <span class="mono-label">PERAN</span>
+          <p id="bsRole"></p>
+        </div>
+        <div>
+          <span class="mono-label">HASIL</span>
+          <p id="bsResult"></p>
+        </div>
+      </div>
+      <div class="bottom-sheet-actions">
+        <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="bsLink">Kunjungi Situs</a>
+        <button class="btn btn-secondary" id="bsDetailBtn">Detail Lengkap</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="projects-data.js"></script>
   <script src="script.js"></script>
 </body>
